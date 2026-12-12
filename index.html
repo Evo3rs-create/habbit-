@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0f12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Audit">
+<title>The Audit</title>
+<style>
+:root{--bg:#0d0f12;--card:#151a20;--card2:#1b222a;--line:#272f39;
+--tx:#e6edf3;--dim:#8b98a5;--pos:#3fb950;--neg:#f85149;--acc:#58a6ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+padding:14px 14px calc(44px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+h1{font-size:15px;margin:0 0 4px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim)}
+.row{display:flex;gap:8px;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.tabs{display:flex;gap:6px;margin:12px 0}
+.tab{flex:1;padding:9px;text-align:center;border-radius:10px;background:var(--card2);border:1px solid var(--line);color:var(--dim);font-size:12.5px;font-weight:600;cursor:pointer}
+.tab.on{background:var(--acc);color:#08131f;border-color:var(--acc)}
+input,textarea{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:11px;font:inherit;outline:none}
+input:focus,textarea:focus{border-color:var(--acc)}
+textarea{resize:vertical;min-height:44px}
+label{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin:14px 0 6px;font-weight:700}
+.e{display:flex;gap:6px}
+.e button{flex:1;padding:13px 0;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--dim);font-size:15px;font-weight:700;cursor:pointer}
+.e button.on[data-v="-2"]{background:var(--neg);color:#fff;border-color:var(--neg)}
+.e button.on[data-v="-1"]{background:#8b2f2c;color:#fff;border-color:#8b2f2c}
+.e button.on[data-v="0"]{background:#3a4450;color:#fff;border-color:#3a4450}
+.e button.on[data-v="1"]{background:#2d6b3a;color:#fff;border-color:#2d6b3a}
+.e button.on[data-v="2"]{background:var(--pos);color:#04170a;border-color:var(--pos)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:7px 12px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--dim);font-size:12.5px;cursor:pointer;font-weight:600}
+.chip.on{background:#1f3a5f;border-color:var(--acc);color:#cfe6ff}
+.btn{width:100%;padding:14px;border-radius:12px;border:0;background:var(--acc);color:#04121f;font:inherit;font-weight:800;font-size:15px;cursor:pointer;margin-top:16px;letter-spacing:.3px}
+.btn.ghost{background:var(--card2);color:var(--tx);border:1px solid var(--line);font-weight:600;margin-top:8px;font-size:13px}
+.item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.dot{width:9px;height:9px;border-radius:50%;margin-top:6px;flex:none}
+.it-main{flex:1;min-width:0}
+.it-act{font-weight:600;font-size:14.5px}
+.it-meta{font-size:11.5px;color:var(--dim);margin-top:2px}
+.it-note{font-size:12.5px;color:#b9c4cf;margin-top:4px;font-style:italic}
+.x{background:none;border:0;color:var(--dim);font-size:18px;cursor:pointer;padding:0 4px;line-height:1}
+.empty{color:var(--dim);font-size:13px;text-align:center;padding:18px 0}
+.bar-row{margin:10px 0}
+.bar-top{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;gap:8px}
+.bar-top b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-top span{white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar-track{height:7px;background:var(--card2);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px}
+.hours{display:flex;gap:2px;height:84px;margin-top:12px;position:relative}
+.hours:before{content:'';position:absolute;left:0;right:0;top:50%;border-top:1px dashed #2c3540}
+.hcol{flex:1;display:flex;flex-direction:column;height:100%;z-index:1}
+.hhalf{height:50%;display:flex;flex-direction:column}
+.hhalf.top{justify-content:flex-end}
+.hhalf.bot{justify-content:flex-start}
+.hpos{background:var(--pos);border-radius:2px 2px 0 0}
+.hneg{background:var(--neg);border-radius:0 0 2px 2px}
+.stat{display:flex;gap:8px}
+.stat>div{flex:1;background:var(--card2);border-radius:10px;padding:10px;text-align:center}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px}
+.q{display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.q:last-child{border-bottom:0}
+.q b{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q span{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.vd{font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+.vd.p{background:#12341c;color:#5fd47a}
+.vd.c{background:#3a1517;color:#ff7b72}
+.vd.e{background:#0f2c46;color:#79c0ff}
+.vd.l{background:#252c34;color:#8b98a5}
+pre{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12.5px;
+line-height:1.55;white-space:pre-wrap;word-break:break-word;color:#cfd8e3;margin:12px 0 0;
+font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+background:#1f2933;border:1px solid var(--line);color:var(--tx);padding:10px 16px;border-radius:10px;
+font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<h1>The Audit</h1>
+<div class="tabs">
+  <div class="tab on" data-t="log">Log</div>
+  <div class="tab" data-t="ins">Insights</div>
+  <div class="tab" data-t="rev">Review</div>
+</div>
+
+<div id="v-log">
+  <div class="card">
+    <label>What were you doing?</label>
+    <input id="act" list="past" placeholder="e.g. garage session, standup, doomscroll" autocomplete="off">
+    <datalist id="past"></datalist>
+
+    <label>Did it fuel or drain you?</label>
+    <div class="e" id="energy">
+      <button data-v="-2">&minus;2</button>
+      <button data-v="-1">&minus;1</button>
+      <button data-v="0" class="on">0</button>
+      <button data-v="1">+1</button>
+      <button data-v="2">+2</button>
+    </div>
+
+    <label>Tag</label>
+    <div class="chips" id="tags"></div>
+
+    <label>Minutes (optional)</label>
+    <input id="dur" type="number" inputmode="numeric" min="1" placeholder="—">
+
+    <label>Note (optional)</label>
+    <textarea id="note" placeholder="Who was there? What made it that way?"></textarea>
+
+    <label>When</label>
+    <input id="when" type="datetime-local">
+
+    <button class="btn" id="save">Log it</button>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:4px">
+      <b style="font-size:13px">Today</b>
+      <span id="todaycount" style="font-size:12px;color:var(--dim)"></span>
+    </div>
+    <div id="todaylist"></div>
+  </div>
+
+  <div class="card">
+    <b style="font-size:13px">Nightly check-in</b>
+    <label>Overall energy today (1&ndash;5)</label>
+    <input id="ce" type="number" min="1" max="5" placeholder="3">
+    <label>Best moment</label>
+    <input id="cb" placeholder="—">
+    <label>Worst moment</label>
+    <input id="cw" placeholder="—">
+    <button class="btn ghost" id="csave">Save check-in</button>
+    <div id="cstatus" style="font-size:12px;color:var(--dim);margin-top:8px"></div>
+  </div>
+</div>
+
+<div id="v-ins" class="hide">
+  <div class="card">
+    <div class="stat">
+      <div><b id="s1">0</b><span>entries</span></div>
+      <div><b id="s2">0</b><span>days</span></div>
+      <div><b id="s3">0</b><span>avg</span></div>
+    </div>
+  </div>
+  <div class="card"><b style="font-size:13px">Top fuels</b><div id="fuels"></div></div>
+  <div class="card"><b style="font-size:13px">Top drains</b><div id="drains"></div></div>
+  <div class="card"><b style="font-size:13px">By tag</b><div id="bytag"></div></div>
+  <div class="card">
+    <b style="font-size:13px">By hour of day</b>
+    <div class="hours" id="hours"></div>
+    <div id="hourlabels"></div>
+  </div>
+  <button class="btn ghost" id="expj">Export JSON (backup)</button>
+  <button class="btn ghost" id="expc">Export CSV</button>
+  <button class="btn ghost" id="impbtn">Import JSON</button>
+  <input id="imp" type="file" accept=".json,application/json" class="hide">
+</div>
+
+<div id="v-rev" class="hide">
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <b style="font-size:13px">Week of <span id="wk">&mdash;</span></b>
+      <span id="cov" style="font-size:11px;color:var(--dim)"></span>
+    </div>
+    <div class="stat" style="margin-top:12px">
+      <div><b id="r1">0</b><span>entries</span></div>
+      <div><b id="r2">0</b><span>days</span></div>
+      <div><b id="r3">0</b><span>avg</span></div>
+    </div>
+  </div>
+
+  <div class="card"><b style="font-size:13px">Fuels</b><div id="rfuels"></div></div>
+  <div class="card"><b style="font-size:13px">Drains</b><div id="rdrains"></div></div>
+
+  <div class="card">
+    <b style="font-size:13px">Time vs energy</b>
+    <div style="font-size:11.5px;color:var(--dim);margin:2px 0 4px">Where the hours go versus what they return.</div>
+    <div id="rquad"></div>
+  </div>
+
+  <div class="card">
+    <b style="font-size:13px">When you're at your best</b>
+    <div id="rhours" style="font-size:13.5px;margin-top:6px;line-height:1.7"></div>
+  </div>
+
+  <div class="card"><b style="font-size:13px">Check-ins</b><div id="rcheck"></div></div>
+
+  <div class="card">
+    <b style="font-size:13px">Worksheet</b>
+    <div style="font-size:11.5px;color:var(--dim);margin-top:2px">Answer from the numbers above, not from memory.</div>
+    <label>What I keep doing that I'd defend to a stranger</label>
+    <textarea id="w1"></textarea>
+    <label>What I'm doing only because I never decided to stop</label>
+    <textarea id="w2"></textarea>
+    <label>What actually restored me this week</label>
+    <textarea id="w3"></textarea>
+    <label>If nobody's opinion counted, what would change</label>
+    <textarea id="w4"></textarea>
+    <label>Five-year default &mdash; one honest paragraph</label>
+    <textarea id="w5" style="min-height:80px"></textarea>
+    <label>One sentence: what is this season for</label>
+    <textarea id="w6"></textarea>
+  </div>
+
+  <div class="card">
+    <b style="font-size:13px">Target week</b>
+    <label>Anchor 1 (non-negotiable, stays)</label>
+    <input id="t1">
+    <label>Anchor 2</label>
+    <input id="t2">
+    <label>Anchor 3</label>
+    <input id="t3">
+    <label>Subtract</label>
+    <input id="tsub" placeholder="the one thing you're dropping">
+    <label>Protect</label>
+    <input id="tprot" placeholder="the one thing you're defending">
+    <label>Prototype experiment</label>
+    <input id="texp" placeholder="small, cheap, testable">
+    <label>Run it by</label>
+    <input id="tby" type="date">
+    <label>Review the result on</label>
+    <input id="trev" type="date">
+    <button class="btn" id="build">Build design doc</button>
+    <pre id="doc" class="hide"></pre>
+    <button class="btn ghost hide" id="copydoc">Copy to clipboard</button>
+    <button class="btn ghost hide" id="savedoc">Export .txt</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+var KEY='audit.v1', TAGS=['work','people','body','admin','screen','project','build','rest'];
+var S=load(), selE=0, selT=new Set(), hydratedFor=null, docText='';
+
+function load(){
+  try{var r=JSON.parse(localStorage.getItem(KEY));
+    if(r&&Array.isArray(r.entries))
+      return{entries:r.entries,checkins:r.checkins||[],review:r.review||{}};}catch(e){}
+  return{entries:[],checkins:[],review:{}};
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(S));}
+function uid(){return Math.random().toString(36).slice(2,9);}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){
+  return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function dayKey(ts){var d=new Date(ts);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function weekStart(ts){var d=new Date(ts);d.setHours(0,0,0,0);
+  d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime();}
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('on');
+  clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on');},1600);}
+function nowLocal(){var d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+  return d.toISOString().slice(0,16);}
+function empty(m){return '<div class="empty">'+m+'</div>';}
+function getRev(){var k=dayKey(weekStart(Date.now()));
+  if(!S.review[k])S.review[k]={w:{},t:{}};
+  if(!S.review[k].w)S.review[k].w={};
+  if(!S.review[k].t)S.review[k].t={};
+  return S.review[k];}
+
+/* ---------- tags + energy ---------- */
+TAGS.forEach(function(t){
+  var b=document.createElement('div');b.className='chip';b.textContent=t;
+  b.onclick=function(){ if(selT.has(t)){selT.delete(t);b.classList.remove('on');}
+    else{selT.add(t);b.classList.add('on');} };
+  document.getElementById('tags').appendChild(b);
+});
+document.querySelectorAll('#energy button').forEach(function(b){
+  b.onclick=function(){ selE=+b.dataset.v;
+    document.querySelectorAll('#energy button').forEach(function(x){x.classList.remove('on');});
+    b.classList.add('on'); };
+});
+document.getElementById('when').value=nowLocal();
+
+/* ---------- save entry ---------- */
+document.getElementById('save').onclick=function(){
+  var act=document.getElementById('act').value.trim();
+  if(!act){toast('Name the activity first');return;}
+  var wv=document.getElementById('when').value;
+  var ts=wv?new Date(wv).getTime():Date.now();
+  var d=parseFloat(document.getElementById('dur').value);
+  S.entries.push({id:uid(),ts:ts,activity:act,energy:selE,tags:Array.from(selT),
+    dur:isNaN(d)?null:d,note:document.getElementById('note').value.trim()});
+  save();
+  document.getElementById('act').value='';
+  document.getElementById('note').value='';
+  document.getElementById('dur').value='';
+  document.getElementById('when').value=nowLocal();
+  selT.clear();
+  document.querySelectorAll('#tags .chip').forEach(function(c){c.classList.remove('on');});
+  selE=0;
+  document.querySelectorAll('#energy button').forEach(function(x){x.classList.remove('on');});
+  document.querySelector('#energy button[data-v="0"]').classList.add('on');
+  render();toast('Logged');
+};
+
+/* ---------- check-in ---------- */
+document.getElementById('csave').onclick=function(){
+  var today=dayKey(Date.now());
+  var e=parseInt(document.getElementById('ce').value,10);
+  S.checkins=S.checkins.filter(function(c){return c.date!==today;});
+  S.checkins.push({date:today,energy:isNaN(e)?null:e,
+    best:document.getElementById('cb').value.trim(),
+    worst:document.getElementById('cw').value.trim()});
+  save();render();toast('Check-in saved');
+};
+
+/* ---------- worksheet + target persistence ---------- */
+['w1','w2','w3','w4','w5','w6'].forEach(function(id){
+  document.getElementById(id).oninput=function(){
+    getRev().w[id]=this.value;save();};
+});
+['t1','t2','t3','tsub','tprot','texp','tby','trev'].forEach(function(id){
+  document.getElementById(id).oninput=function(){
+    getRev().t[id]=this.value;save();};
+});
+
+/* ---------- shared bar renderer ---------- */
+function barHTML(items){
+  if(!items.length)return '';
+  return items.map(function(o){
+    var pct=Math.min(100,Math.abs(o.avg)/2*100);
+    var col=o.avg>0?'var(--pos)':o.avg<0?'var(--neg)':'#3a4450';
+    return '<div class="bar-row"><div class="bar-top"><b>'+esc(o.label)+'</b>'+
+      '<span style="color:'+col+'">'+(o.avg>0?'+':'')+o.avg.toFixed(2)+' &middot; '+o.n+'&times;</span></div>'+
+      '<div class="bar-track"><div class="bar-fill" style="width:'+pct+'%;background:'+col+'"></div></div></div>';
+  }).join('');
+}
+
+/* ---------- main render ---------- */
+function render(){
+  var acts=Array.from(new Set(S.entries.map(function(e){return e.activity;}))).slice(-80);
+  document.getElementById('past').innerHTML=acts.map(function(a){
+    return '<option value="'+esc(a)+'">';}).join('');
+
+  var today=dayKey(Date.now());
+  var list=S.entries.filter(function(e){return dayKey(e.ts)===today;})
+    .sort(function(a,b){return b.ts-a.ts;});
+  document.getElementById('todaycount').textContent=list.length?list.length+' logged':'nothing yet';
+  var el=document.getElementById('todaylist');
+  if(!list.length){
+    el.innerHTML=empty('No entries yet today. Log the next thing you do.');
+  }else{
+    el.innerHTML=list.map(function(e){
+      var c=e.energy>0?'var(--pos)':e.energy<0?'var(--neg)':'#3a4450';
+      var t=new Date(e.ts).toTimeString().slice(0,5);
+      var meta=[t,e.dur?e.dur+'m':null,e.tags.join(', ')].filter(Boolean).join(' · ');
+      return '<div class="item"><div class="dot" style="background:'+c+'"></div>'+
+        '<div class="it-main"><div class="it-act">'+esc(e.activity)+
+        ' <span style="color:'+c+';font-size:12px">'+(e.energy>0?'+':'')+e.energy+'</span></div>'+
+        '<div class="it-meta">'+esc(meta)+'</div>'+
+        (e.note?'<div class="it-note">'+esc(e.note)+'</div>':'')+
+        '</div><button class="x" data-del="'+e.id+'">&times;</button></div>';
+    }).join('');
+    el.querySelectorAll('[data-del]').forEach(function(b){
+      b.onclick=function(){
+        S.entries=S.entries.filter(function(x){return x.id!==b.dataset.del;});
+        save();render();};
+    });
+  }
+
+  var ci=S.checkins.find(function(c){return c.date===today;});
+  document.getElementById('cstatus').textContent=ci?'\u2713 Check-in saved for today':'Not done yet';
+  if(ci){
+    document.getElementById('ce').value=ci.energy==null?'':ci.energy;
+    document.getElementById('cb').value=ci.best||'';
+    document.getElementById('cw').value=ci.worst||'';
+  }
+
+  renderInsights();
+  renderReview();
+}
+
+/* ---------- insights ---------- */
+function renderInsights(){
+  var E=S.entries;
+  document.getElementById('s1').textContent=E.length;
+  document.getElementById('s2').textContent=new Set(E.map(function(e){return dayKey(e.ts);})).size;
+  var avg=E.length?E.reduce(function(a,e){return a+e.energy;},0)/E.length:0;
+  document.getElementById('s3').textContent=(avg>0?'+':'')+avg.toFixed(2);
+
+  var byAct={};
+  E.forEach(function(e){
+    var k=e.activity.toLowerCase();
+    if(!byAct[k])byAct[k]={n:0,s:0,label:e.activity};
+    byAct[k].n++;byAct[k].s+=e.energy;
+  });
+  var arr=Object.keys(byAct).map(function(k){
+    var o=byAct[k];return{label:o.label,n:o.n,avg:o.s/o.n};});
+
+  var fuels=arr.filter(function(o){return o.avg>0;})
+    .sort(function(a,b){return b.avg-a.avg||b.n-a.n;}).slice(0,6);
+  var drains=arr.filter(function(o){return o.avg<0;})
+    .sort(function(a,b){return a.avg-b.avg||b.n-a.n;}).slice(0,6);
+
+  document.getElementById('fuels').innerHTML=barHTML(fuels)||empty('Nothing net-positive yet.');
+  document.getElementById('drains').innerHTML=barHTML(drains)||empty('Nothing net-negative yet.');
+
+  var byTag={};
+  E.forEach(function(e){e.tags.forEach(function(t){
+    if(!byTag[t])byTag[t]={n:0,s:0};byTag[t].n++;byTag[t].s+=e.energy;});});
+  var tarr=Object.keys(byTag).map(function(t){
+    var o=byTag[t];return{label:t,n:o.n,avg:o.s/o.n};})
+    .sort(function(a,b){return b.avg-a.avg;});
+  document.getElementById('bytag').innerHTML=barHTML(tarr)||empty('Tag some entries to see this.');
+
+  var hrs=[];for(var i=0;i<24;i++)hrs.push({n:0,s:0});
+  E.forEach(function(e){var h=new Date(e.ts).getHours();hrs[h].n++;hrs[h].s+=e.energy;});
+  document.getElementById('hours').innerHTML=hrs.map(function(h){
+    if(!h.n)return '<div class="hcol"></div>';
+    var a=h.s/h.n, pct=Math.min(100,Math.abs(a)/2*100);
+    var top=a>0?'<div class="hpos" style="height:'+pct+'%"></div>':'';
+    var bot=a<0?'<div class="hneg" style="height:'+pct+'%"></div>':'';
+    return '<div class="hcol"><div class="hhalf top">'+top+'</div>'+
+      '<div class="hhalf bot">'+bot+'</div></div>';
+  }).join('');
+  document.getElementById('hourlabels').innerHTML=
+    '<div style="display:flex;justify-content:space-between;font-size:9px;color:var(--dim);margin-top:4px">'+
+    '<span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>';
+}
+
+/* ---------- review ---------- */
+function renderReview(){
+  var ws=weekStart(Date.now()), wk=dayKey(ws);
+  document.getElementById('wk').textContent=wk;
+  var E=S.entries.filter(function(e){return e.ts>=ws;});
+
+  document.getElementById('r1').textContent=E.length;
+  document.getElementById('r2').textContent=new Set(E.map(function(e){return dayKey(e.ts);})).size;
+  var avg=E.length?E.reduce(function(a,e){return a+e.energy;},0)/E.length:0;
+  document.getElementById('r3').textContent=(avg>0?'+':'')+avg.toFixed(2);
+
+  var withDur=E.filter(function(e){return e.dur;}).length;
+  document.getElementById('cov').textContent=E.length?(withDur+'/'+E.length+' timed'):'no data yet';
+
+  /* fuels / drains */
+  var byAct={};
+  E.forEach(function(e){
+    var k=e.activity.toLowerCase();
+    if(!byAct[k])byAct[k]={n:0,s:0,label:e.activity};
+    byAct[k].n++;byAct[k].s+=e.energy;
+  });
+  var arr=Object.keys(byAct).map(function(k){
+    var o=byAct[k];return{label:o.label,n:o.n,avg:o.s/o.n};});
+  var topF=arr.filter(function(o){return o.avg>0;})
+    .sort(function(a,b){return b.avg-a.avg||b.n-a.n;}).slice(0,5);
+  var topD=arr.filter(function(o){return o.avg<0;})
+    .sort(function(a,b){return a.avg-b.avg||b.n-a.n;}).slice(0,5);
+  document.getElementById('rfuels').innerHTML=barHTML(topF)||empty('Nothing net-positive this week.');
+  document.getElementById('rdrains').innerHTML=barHTML(topD)||empty('Nothing net-negative this week.');
+
+  /* time vs energy quadrants */
+  var byTag={}, totalMin=0;
+  E.forEach(function(e){
+    if(e.dur)totalMin+=e.dur;
+    e.tags.forEach(function(t){
+      if(!byTag[t])byTag[t]={n:0,s:0,m:0};
+      byTag[t].n++;byTag[t].s+=e.energy;byTag[t].m+=(e.dur||0);
+    });
+  });
+  var rows=Object.keys(byTag).map(function(t){
+    var o=byTag[t], a=o.s/o.n, share=totalMin?o.m/totalMin:0;
+    var hiT=totalMin>0&&share>=0.12, v,c;
+    if(hiT&&a>0.25){v='Protect';c='p';}
+    else if(hiT&&a<-0.25){v='Cut or restructure';c='c';}
+    else if(!hiT&&a>0.25){v='Expand';c='e';}
+    else{v='Low return';c='l';}
+    return{t:t,avg:a,m:o.m,n:o.n,v:v,c:c};
+  }).sort(function(a,b){return b.m-a.m;});
+
+  var qEl=document.getElementById('rquad');
+  if(!rows.length){
+    qEl.innerHTML=empty('Tag some entries to see this.');
+  }else{
+    qEl.innerHTML=rows.map(function(r){
+      var col=r.avg>0?'var(--pos)':r.avg<0?'var(--neg)':'var(--dim)';
+      return '<div class="q"><b>'+esc(r.t)+'</b>'+
+        '<span style="color:'+col+'">'+(r.avg>0?'+':'')+r.avg.toFixed(2)+'</span>'+
+        '<span>'+(r.m?r.m+'m':'—')+'</span>'+
+        '<em class="vd '+r.c+'">'+r.v+'</em></div>';
+    }).join('');
+    if(!totalMin){
+      qEl.innerHTML+='<div style="font-size:11.5px;color:var(--dim);margin-top:8px">'+
+        'Add minutes to entries to unlock time allocation.</div>';
+    }
+  }
+
+  /* best window */
+  var hrs=[];for(var i=0;i<24;i++)hrs.push({n:0,s:0});
+  E.forEach(function(e){var h=new Date(e.ts).getHours();hrs[h].n++;hrs[h].s+=e.energy;});
+  var best=null,worst=null;
+  hrs.forEach(function(h,i){
+    if(!h.n)return;var a=h.s/h.n;
+    if(!best||a>best.a)best={h:i,a:a,n:h.n};
+    if(!worst||a<worst.a)worst={h:i,a:a,n:h.n};
+  });
+  function pad(n){return String(n).padStart(2,'0');}
+  function fmt(o){
+    return pad(o.h)+':00 <span style="color:'+(o.a>0?'var(--pos)':'var(--neg)')+'">'+
+      (o.a>0?'+':'')+o.a.toFixed(2)+'</span> '+
+      '<span style="color:var(--dim);font-size:12px">('+o.n+' entr'+(o.n>1?'ies':'y')+')</span>';
+  }
+  document.getElementById('rhours').innerHTML = (best&&worst)
+    ? 'Peak: '+fmt(best)+'<br>Low: '+fmt(worst)
+    : 'Not enough data yet.';
+
+  /* check-ins */
+  var ci=S.checkins.filter(function(c){return c.date>=wk;})
+    .sort(function(a,b){return a.date<b.date?-1:1;});
+  document.getElementById('rcheck').innerHTML = ci.length ? ci.map(function(c){
+    var d=new Date(c.date+'T12:00:00');
+    var nm=d.toLocaleDateString(undefined,{weekday:'short',day:'numeric'});
+    return '<div style="padding:9px 0;border-bottom:1px solid var(--line)">'+
+      '<div style="font-size:13px"><b>'+nm+'</b> '+
+      '<span style="color:var(--dim)">'+(c.energy?c.energy+'/5':'—')+'</span></div>'+
+      (c.best?'<div style="font-size:12.5px;color:#b9c4cf">&#9650; '+esc(c.best)+'</div>':'')+
+      (c.worst?'<div style="font-size:12.5px;color:#b9c4cf">&#9660; '+esc(c.worst)+'</div>':'')+
+      '</div>';
+  }).join('') : empty('No check-ins this week.');
+
+  /* hydrate worksheet + target once per week */
+  if(hydratedFor!==wk){
+    var r=getRev();
+    ['w1','w2','w3','w4','w5','w6'].forEach(function(id){
+      document.getElementById(id).value=r.w[id]||'';
+    });
+    ['t1','t2','t3','tsub','tprot','texp','tby','trev'].forEach(function(id){
+      document.getElementById(id).value=r.t[id]||'';
+    });
+    hydratedFor=wk;
+  }
+}
+
+/* ---------- build design doc ---------- */
+document.getElementById('build').onclick=function(){
+  var ws=weekStart(Date.now()), wk=dayKey(ws);
+  var E=S.entries.filter(function(e){return e.ts>=ws;});
+  var r=getRev().t;
+
+  var byAct={};
+  E.forEach(function(e){
+    var k=e.activity.toLowerCase();
+    if(!byAct[k])byAct[k]={n:0,s:0,label:e.activity};
+    byAct[k].n++;byAct[k].s+=e.energy;
+  });
+  var arr=Object.keys(byAct).map(function(k){
+    var o=byAct[k];return{label:o.label,n:o.n,avg:o.s/o.n};});
+  var f=arr.filter(function(o){return o.avg>0;}).sort(function(a,b){return b.avg-a.avg;})[0];
+  var d=arr.filter(function(o){return o.avg<0;}).sort(function(a,b){return a.avg-b.avg;})[0];
+  var avg=E.length?E.reduce(function(a,e){return a+e.energy;},0)/E.length:0;
+
+  var L=[];
+  L.push('TARGET WEEK');
+  L.push('Week of '+wk+'  |  '+E.length+' entries  |  avg energy '+(avg>0?'+':'')+avg.toFixed(2));
+  L.push('');
+  L.push('ANCHORS (non-negotiable)');
+  var an=[r.t1,r.t2,r.t3].filter(function(v){return v&&v.trim();});
+  if(an.length)an.forEach(function(v,i){L.push('  '+(i+1)+'. '+v.trim());});
+  else L.push('  —');
+  L.push('');
+  L.push('SUBTRACT:  '+(r.tsub||'—'));
+  L.push('PROTECT:   '+(r.tprot||'—'));
+  L.push('');
+  L.push('PROTOTYPE: '+(r.texp||'—'));
+  L.push('  run by:      '+(r.tby||'—'));
+  L.push('  review on:   '+(r.trev||'—'));
+  L.push('');
+  L.push('EVIDENCE FROM THE AUDIT');
+  L.push('  strongest fuel: '+(f?f.label+' ('+(f.avg>0?'+':'')+f.avg.toFixed(2)+', '+f.n+'x)':'—'));
+  L.push('  strongest drain: '+(d?d.label+' ('+d.avg.toFixed(2)+', '+d.n+'x)':'—'));
+  var w=getRev().w;
+  if(w.w6){L.push('');L.push('THIS SEASON IS FOR: '+w.w6);}
+  if(w.w2){L.push('');L.push('STOP DOING: '+w.w2);}
+
+  docText=L.join('\n');
+  var pre=document.getElementById('doc');
+  pre.textContent=docText;
+  pre.classList.remove('hide');
+  document.getElementById('copydoc').classList.remove('hide');
+  document.getElementById('savedoc').classList.remove('hide');
+};
+
+document.getElementById('copydoc').onclick=function(){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(docText).then(function(){toast('Copied');},
+      function(){toast('Copy failed — select manually');});
+  }else{toast('Copy not supported');}
+};
+
+function dl(name,text,type){
+  var b=new Blob([text],{type:type});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download=name;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(a.href);},1500);
+}
+document.getElementById('savedoc').onclick=function(){
+  if(!docText){toast('Build the doc first');return;}
+  dl('target-week-'+dayKey(weekStart(Date.now()))+'.txt',docText,'text/plain');
+};
+
+/* ---------- export / import ---------- */
+document.getElementById('expj').onclick=function(){
+  dl('audit-'+dayKey(Date.now())+'.json',JSON.stringify(S,null,2),'application/json');
+};
+document.getElementById('expc').onclick=function(){
+  var rows=[['timestamp','activity','energy','tags','minutes','note']];
+  S.entries.slice().sort(function(a,b){return a.ts-b.ts;}).forEach(function(e){
+    rows.push([new Date(e.ts).toISOString(),e.activity,e.energy,e.tags.join('|'),e.dur||'',e.note||'']);
+  });
+  var csv=rows.map(function(r){return r.map(function(v){
+    return '"'+String(v).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+  dl('audit-'+dayKey(Date.now())+'.csv',csv,'text/csv');
+};
+document.getElementById('impbtn').onclick=function(){
+  document.getElementById('imp').click();
+};
+document.getElementById('imp').onchange=function(ev){
+  var f=ev.target.files[0];if(!f)return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    try{
+      var d=JSON.parse(rd.result);
+      if(!d||!Array.isArray(d.entries))throw 0;
+      var ids={};S.entries.forEach(function(e){ids[e.id]=1;});
+      var added=0;
+      d.entries.forEach(function(e){if(!ids[e.id]){S.entries.push(e);added++;}});
+      if(Array.isArray(d.checkins))d.checkins.forEach(function(c){
+        S.checkins=S.checkins.filter(function(x){return x.date!==c.date;});
+        S.checkins.push(c);});
+      if(d.review)Object.keys(d.review).forEach(function(k){S.review[k]=d.review[k];});
+      save();hydratedFor=null;render();
+      toast('Imported '+added+' new entries');
+    }catch(e){toast('Not a valid audit file');}
+  };
+  rd.readAsText(f);ev.target.value='';
+};
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('.tab').forEach(function(t){
+  t.onclick=function(){
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on');});
+    t.classList.add('on');
+    var k=t.dataset.t;
+    document.getElementById('v-log').classList.toggle('hide',k!=='log');
+    document.getElementById('v-ins').classList.toggle('hide',k!=='ins');
+    document.getElementById('v-rev').classList.toggle('hide',k!=='rev');
+    window.scrollTo(0,0);
+  };
+});
+
+render();
+</script>
+</body>
+</html>
